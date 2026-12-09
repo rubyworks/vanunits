@@ -8,7 +8,7 @@ converter 'uk_base' do
   length_unit(:furlong  ){ "10.0 chains" }
   length_unit(:mile, :mi){ "8.0 furlongs" }
 
-  unit("acre"                  ){ "10 square_chain" }
+  unit("acre"                  ){ "10.0 square_chain" }
   unit("fluid_ounce"  , :fl_oz ){ "2.8413062e-2 si_base:dm**3" }
   unit("gill"                  ){ "5.0 fl_oz" }
   unit("pint"         , :pt    ){ "4.0 gills" }

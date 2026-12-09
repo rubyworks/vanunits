@@ -5,6 +5,14 @@ module Units
 
     class << self
 
+      # The plural of a unit name, or nil if the name reads the same
+      # in the plural (hertz, lux, siemens).
+      def plural(name)
+        name = name.to_s
+        return nil if name =~ /[sxz]\z/
+        name =~ /[^aeiou]y\z/ ? name.sub(/y\z/, 'ies') : name + 's'
+      end
+
       def handles(*types)
         handles = @handles ||= []
         unless types.empty?
@@ -90,8 +98,12 @@ module Units
 
     handles 'unit'
 
-    def unit(converter, name, *args)
-      converter.send(:register_unit, name, *args)
+    # Registers a unit. When no alias is given, the plural of the name
+    # is registered as its alias, so both +1.gallon+ and +2.gallons+ work.
+    def unit(converter, name, abbrevs=[], aliases=[], &conversion)
+      aliases = [aliases].flatten
+      aliases = [Loader.plural(name)].compact if aliases.empty?
+      converter.send(:register_unit, name, abbrevs, aliases, &conversion)
     end
 
   end

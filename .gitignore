@@ -3,3 +3,6 @@ log
 ri
 tmp
 site/docs
+Gemfile.lock
+.yardoc
+*.gem

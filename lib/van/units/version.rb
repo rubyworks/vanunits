@@ -1,3 +1,5 @@
-module Van::Units
-  VERSION = "1.5.0"
+module Van
+  module Units
+    VERSION = "2.0.0"
+  end
 end

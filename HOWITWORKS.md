@@ -1,6 +1,6 @@
-= How Units.rb Works
+# How Units.rb Works
 
-== Basics
+## Basics
 
 There are two types of units: base units, which are not expressed in
 function of other units, and derived units which are expressed as a
@@ -28,7 +28,7 @@ larger unit to the smaller unit. For instance, adding inches and feet
 will result in inches because an inch is the smaller unit. Value
 supports most other numeric operators.
 
-== Converters
+## Converters
 
 units.rb has the notion of converters. This notion has been introduced
 because sometimes units have the same name but differ in value
@@ -56,7 +56,7 @@ anonymous converter that includes both the previous "current
 converter" and the new one which gets stacked on top and thus takes
 precedence.
 
-== Syntactic Sugar
+## Syntactic Sugar
 
 Units are specified using symbols like :mile and :in, but units.rb
 offers a lot of syntactic sugar to make it easier to use. After
@@ -64,7 +64,7 @@ including Van::Units, you can use mile and in directly, or even do
 1.in and 2.miles. This is implemented through method_missing and
 const_missing (for units that start with a capital letter).
 
-== Loading Config Files
+## Loading Config Files
 
 units.rb uses a DSL to specify converters and units. These DSLs are
 conveniently used in the config files to preload a large number of

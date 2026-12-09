@@ -1,7 +1,7 @@
 require 'si/extra'
 
 converter "si_misc" do
-  unit(:week, :wk){ "7 si_extra:d" }
+  unit(:week, :wk){ "7.0 si_extra:d" }
   #unit(:kilometers_per_hour, :kph){ "km / si_extra:hr" }
 end
 

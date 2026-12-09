@@ -1,3 +1,4 @@
+require 'van/units'
 require 'van/units/currency'
 
 module Van
