@@ -1,6 +1,6 @@
 # Release History
 
-## 2.0.0 / Unreleased
+## 2.0.0 / 2026-12-09
 
 VanUnits works again. The last release, 1.5.0, never did: a change to how
 units are registered, made shortly before it, lost every unit's conversion,
