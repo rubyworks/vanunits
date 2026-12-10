@@ -1,5 +1,4 @@
 require 'van/units/base'
-require 'soap/wsdlDriver'
 
 module Van
 module Units
@@ -19,7 +18,7 @@ module Units
 
     def currency_unit(converter, name)
       service = Thread.current[THREAD_REFERENCE] || Units::Config::DEFAULT_CURRENCY_SERVICE
-      converter.send(:register_unit, name, :equals => service.create_conversion(name, converter))
+      converter.send(:register_unit, name) { service.create_conversion(name, converter) }
     end
   end
 
@@ -33,10 +32,11 @@ module Units
     #
     # This class is not supposed to be instantiated by itself. Instead a
     # subclass should be created that defines the method +get_rate+.
-    # The only subclasses provided are currently XMethods and CachedXMethods.
+    # The subclasses provided are Table, which uses rates the program
+    # supplies, and CachedXMethods, a fixed table of rates from 2005.
     #
-    # To be found automatically from YAML files, exchange services should
-    # be located under Units::Converter::ExchangeRate.
+    # To be found by +ce_service+ in the data files, exchange services
+    # should be located under Units::Converter::ExchangeRate.
     class ExchangeRate
 
       def self.create_conversion(curr, converter) # :nodoc:
@@ -64,7 +64,7 @@ module Units
       end
 
       def coerce(other) # :nodoc:
-        [value, other]
+        [other, value]
       end
 
       def *(other) # :nodoc:
@@ -87,41 +87,45 @@ module Units
         value ** other
       end
 
-      # Exchange rate retrieval service that uses a service from http://www.xmethods.com.
-      # See http://rubyurl.com/7uq.
-      class XMethods < ExchangeRate
+      # Exchange rates supplied by the program. Each rate is the value of
+      # one unit of the currency in a base currency of your choosing.
+      #
+      #   Table = Van::Units::Converter::ExchangeRate::Table
+      #   Table.rates = { :usd => 1.0, :eur => 1.25, :gbp => 1.5 }
+      #
+      #   10.eur.to(usd)  #=> 12.5 usd
+      #
+      # Rates are read each time they are used, so they can be replaced
+      # while the program runs.
+      class Table < ExchangeRate
 
-        # This is the only method that a subclass of ExchangeRate
-        # needs to implement. This is a good example to follow.
+        class << self
+          # Sets the rates, a Hash of currency code to rate.
+          def rates=(rates)
+            @rates = {}
+            rates.each { |code, rate| @rates[code.to_s.downcase] = rate }
+          end
+
+          # The rates, a Hash of lower case currency code to rate.
+          def rates
+            @rates ||= {}
+          end
+        end
+
         def get_rate
-          driver.getRate(country_mapping[@curr], country_mapping[base])
-        rescue
-          p $!
-          puts $!.backtrace
-          nil
+          self.class.rates[@curr.to_s]
         end
 
-        private
-
-        def data
-          @@data ||= eval(File.read(File.join(Units::Config::CONFIGDIR, 'xmethods', 'mapping.rb')))
-        end
-
-        def country_mapping
-          @@country_mapping ||= data[:mapping]
-        end
-
-        def base
-          @@base ||= data[:base]
-        end
-
-        def driver
-          @@driver ||= SOAP::WSDLDriverFactory.new("http://www.xmethods.net/sd/2001/CurrencyExchangeService.wsdl").create_rpc_driver
+        # Not cached, so new rates take effect.
+        def value # :nodoc:
+          get_rate or raise TypeError, "no exchange rate given for currency: #{@curr.to_s.dump}"
         end
 
       end
 
-      # Cached values for the XMethods exchange rate service.
+      # The rates the XMethods exchange rate service gave in 2005. The
+      # service itself is gone. These are of historical interest only, and
+      # are kept so the +cex+ converter can be tried without supplying rates.
       class CachedXMethods < ExchangeRate
 
         # This is the only method that a subclass of ExchangeRate
@@ -139,21 +143,12 @@ module Units
       end #class CachedXMethods
     end
 
-  private
-
-    #--
-    # Trans: What is --base-currency-- all about?
-    #++
-    def conversions(unit)
-      @conversions[unit] || (unit == '--base-currency--'.to_sym ? :none : nil)
-    end
-
   end
 
   # Contains some configuration related constants
   module Config
     # The standard service used for looking up currency exchange rates
-    DEFAULT_CURRENCY_SERVICE = Units::Converter::ExchangeRate::XMethods
+    DEFAULT_CURRENCY_SERVICE = Units::Converter::ExchangeRate::Table
   end
 
 end

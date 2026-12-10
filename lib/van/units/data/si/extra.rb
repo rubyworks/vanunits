@@ -27,7 +27,7 @@ converter "si_extra" do
   unit(:rem){ "1e-2 si_derived:Sv" }
 
   unit(:degree){ "0.0174532925199433 si_derived:rad" }
-  unit(:angstrom){ "10e-10 m" }
+  unit(:angstrom){ "1e-10 si_base:m" }
   unit(:electronvolt, :eV){ "1.60218e-19 si_derived:J" }
   unit(:astronomical_unit, :ua){ "1.49598e11 si_base:m" }
   unit(:unified_atomic_mass_unit, :u){ "1.66054e-27 si_base:kg" }

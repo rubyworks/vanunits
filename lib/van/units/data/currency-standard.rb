@@ -1,2 +1,5 @@
 require 'currency-default'
-require 'xmethods'
+
+converter "default" do
+  include 'currency'
+end

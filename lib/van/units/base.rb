@@ -33,25 +33,6 @@
 require 'rbconfig'
 require 'van/units/loaders'
 
-class Exception
-
-  def clean_backtrace(regex)
-    regex = /^#{::Regexp.escape(__FILE__)}:\d+:in `#{::Regexp.escape(regex)}'$/ if regex.is_a? ::String
-    set_backtrace(backtrace.reject { |a| regex =~ a })
-    self
-  end
-
-  def self.with_clean_backtrace(regex)
-    begin
-      yield
-    rescue ::Exception
-      $!.clean_backtrace(regex).clean_backtrace("with_clean_backtrace") if not $DEBUG
-      raise
-    end
-  end
-
-end
-
 module Van
 
 # The namespace for all unit related classes. Mixing this in has the additional effect
@@ -81,7 +62,7 @@ module Units
       raise ::ArgumentError, "Wrong number of arguments" if args.length != 0
       return Units::Unit.new({m => 1}, Units::Converter.current)
     end
-    ::Exception.with_clean_backtrace("method_missing") {
+    Van::Units.with_clean_backtrace {
       super
     }
   end
@@ -90,7 +71,7 @@ module Units
     if (Units::Converter.current.registered?(c) rescue false)
       return Units::Unit.new({c => 1}, Units::Converter.current)
     else
-      ::Exception.with_clean_backtrace("const_missing") {
+      Van::Units.with_clean_backtrace {
         super
       }
     end
@@ -99,6 +80,18 @@ module Units
   def self.append_features(m)
     m.send(:extend, Units)
     super
+  end
+
+  # Runs the block, and if it raises, removes this library's own
+  # +method_missing+ frames from the backtrace, so an error for a name
+  # that is not a unit points at the caller. Set $DEBUG to keep them.
+  def self.with_clean_backtrace # :nodoc:
+    yield
+  rescue ::NameError => error
+    if error.backtrace && !$DEBUG
+      error.set_backtrace(error.backtrace.reject { |line| line.start_with?("#{__FILE__}:") })
+    end
+    raise
   end
 
   # Executes the block with the current Converter changed to
@@ -204,6 +197,7 @@ module Units
     #
     # See also Converter, Converter.converter
     def initialize(units = {}, converter = nil)
+      converter = Units::Converter.converter(converter) if converter.is_a?(::Symbol) || converter.is_a?(::String)
       conv = proc { converter ||= Units::Converter.current }
       if units.is_a? ::String
         @units = decode_string(units, conv)
@@ -272,8 +266,8 @@ module Units
 
     # Returns a human readable string representation.
     def to_s
-      numerator = ""
-      denominator = ""
+      numerator = +""
+      denominator = +""
       @units.each_pair do |u, e|
         e_abs = e > 0 ? e : -e # This works with Complex too
         (e > 0 ? numerator : denominator) << " #{u.to_s}#{"**#{e_abs}" if e_abs != 1}"
@@ -296,7 +290,7 @@ module Units
         raise ::ArgumentError, "Wrong number of arguments" if args.length != 0
         return self * Units::Unit.new({m => 1}, Units::Converter.current)
       end
-      ::Exception.with_clean_backtrace("method_missing") {
+      Van::Units.with_clean_backtrace {
         super
       }
     end
@@ -386,14 +380,8 @@ module Units
 
       def new!(value, *args)
         if ::String === value
-          str = *args
-          converter = case args.length
-                      when 0
-                      when 1
-                        conv = args[0]
-                      else
-                        raise ArgumentError, "wrong number of arguments"
-                      end
+          raise ArgumentError, "wrong number of arguments" if args.length > 1
+          converter = args[0]
           value, unit = decode_string(value, converter)
         else
           if args.length == 1
@@ -567,7 +555,7 @@ module Units
         raise ::ArgumentError, "Wrong number of arguments" if args.length != 0
         return self * Units::Value.new(1, Units::Unit.new({m => 1}, Units::Converter.current))
       end
-      ::Exception.with_clean_backtrace("method_missing") {
+      Van::Units.with_clean_backtrace {
         super
       }
     end
@@ -731,7 +719,7 @@ module Units
         raise ::ArgumentError, "Wrong number of arguments" if args.length != 0
         return Units::Unit.new({m => 1}, self)
       end
-      ::Exception.with_clean_backtrace("method_missing") {
+      Van::Units.with_clean_backtrace {
         super
       }
     end
@@ -797,7 +785,7 @@ module Units
       unit = unit.to_s
       abbrevs = [abbrevs].flatten.map{ |a| a.to_s }
       aliases = [aliases].flatten.map{ |a| a.to_s }
-      aliases = ["#{unit}s"] if aliases.empty?
+      aliases = [Units::Loader.plural(unit)].compact if aliases.empty?
       #aliases, abbrevs = extract_data(unit, data, :to_s)
       register_unit(unit, abbrevs, aliases, &conversion)
       unit_sym = unit.to_sym
@@ -848,8 +836,10 @@ module Units
       conversions(unit) != nil
     end
 
+    # The base currency is a unit every converter knows without it being
+    # registered: currencies are all expressed in it (see currency.rb).
     def conversions(unit)
-      @conversions[unit] #|| (unit == :'--base-currency--' ? :none : nil)
+      @conversions[unit] || (unit == :'--base-currency--' ? :none : nil)
     end
 
     class << self
@@ -928,7 +918,7 @@ module Units
         units.each_pair do |u, e|
           (u.conversion != :none ? other_units : base_units)[u] = e
         end
-        result = Conversion.new(Units::Unit.new(base_units, self), multiplier)
+        result = Conversion.new(Units::Unit.new(base_units), multiplier)
         other_units.each_pair do |u, e|
           result *= (u.conversion ** e)
         end
@@ -957,6 +947,11 @@ end
 end
 
 class Numeric
+  # A number followed by a unit name makes a Van::Units::Value:
+  #
+  #   1.mile
+  #   2.5.kg
+  #   1.cwt(:uk)   # the unit as defined by the :uk converter
   #
   def method_missing(m, *args, &blk)
     if args.length == 1
@@ -966,12 +961,16 @@ class Numeric
       raise ::ArgumentError, "Wrong number of arguments" if args.length != 0
       return Van::Units::Value.new(self, Van::Units::Unit.new({m => 1}, Van::Units::Converter.current))
     end
-    ::Exception.with_clean_backtrace("method_missing") {
+    Van::Units.with_clean_backtrace {
       super
     }
   end
 
-  #
+  def respond_to_missing?(m, include_private = false)
+    (Van::Units::Converter.current.registered?(m) rescue false) ? true : super
+  end
+
+  # Makes a Van::Units::Value of this number in the given unit.
   def to_value(unit)
     Van::Units::Value.new(self, unit)
   end

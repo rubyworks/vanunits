@@ -1,5 +1,2 @@
+require 'currency/rates'
 require 'cex'
-
-converter "default" do
-  include 'cex'
-end

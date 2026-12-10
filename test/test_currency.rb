@@ -1,26 +1,45 @@
-$:.unshift(File.dirname(__FILE__) + '../lib')
-
-require 'test/unit'
 require 'van/units_currency'
 
-class TestUnitsCurrency < Test::Unit::TestCase
+testcase "Van::Units currency" do
 
   include Van::Units
 
-  def test_typerror
-    assert_raises(TypeError) do
-      assert_equal(1.usd,  1.try.to(:usd))
-    end
+  Table = Van::Units::Converter::ExchangeRate::Table
+
+  setup do
+    Table.rates = { :usd => 1.0, :eur => 1.25, :gbp => 1.5 }
   end
 
-  def test_cex
-    e = 1.twd().unit
+  test "converting with the rates given" do
+    10.eur.to(usd).assert == 12.5.usd
+    10.usd.to(eur).assert == 8.eur
+  end
+
+  test "adding currencies" do
+    (3.gbp + 2.usd).assert == 6.5.usd
+  end
+
+  test "currencies combine with other units" do
+    (100.usd/hr * 8.hr).assert == 800.usd
+  end
+
+  test "new rates take effect" do
+    Table.rates = { :usd => 1.0, :eur => 2.0 }
+    10.eur.to(usd).assert == 20.usd
+  end
+
+  test "a currency with no rate cannot be converted" do
+    TypeError.assert.raised? { 1.try.to(usd) }
+  end
+
+  test "money is not length" do
+    TypeError.assert.raised? { 1.usd.to(m) }
+  end
+
+  test "the cex converter has the rates of 2005" do
     r = 1.usd(:cex).to(twd(:cex))
-    assert_equal( e, r.unit )
-  end
-
-  def test_usd_to_tws
-    assert_equal( 1.tws, 1.usd.to(tws) )
+    r.unit.assert == twd(:cex)
+    assert_close 33.709.to_value(twd(:cex)), r, 1e-4
   end
 
 end

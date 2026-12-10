@@ -10,7 +10,7 @@ module Units
       'yotta' => {:abbrev => 'Y',  :multiplier => 1e24},
       'zetta' => {:abbrev => 'Z',  :multiplier => 1e21},
       'exa'   => {:abbrev => 'E',  :multiplier => 1e18},
-      'peta'  => {:abbrev => 'P',  :multiplier => 1e14},
+      'peta'  => {:abbrev => 'P',  :multiplier => 1e15},
       'tera'  => {:abbrev => 'T',  :multiplier => 1e12},
       'giga'  => {:abbrev => 'G',  :multiplier => 1e9},
       'mega'  => {:abbrev => 'M',  :multiplier => 1e6},
@@ -31,8 +31,8 @@ module Units
 
     handles 'si_unit'
 
-    def si_unit(converter, name, *args)
-      converter.send(:register_prefixed_unit, name, SI_PREFIXES, *args)
+    def si_unit(converter, name, *args, &conversion)
+      converter.send(:register_prefixed_unit, name, SI_PREFIXES, *args, &conversion)
     end
 
   end
@@ -47,8 +47,8 @@ module Units
 
     handles 'length_unit'
 
-    def length_unit(converter, name, *args)
-      converter.send(:register_prefixed_unit, name, LENGTH_PREFIXES, *args)
+    def length_unit(converter, name, *args, &conversion)
+      converter.send(:register_prefixed_unit, name, LENGTH_PREFIXES, *args, &conversion)
     end
 
   end
@@ -69,8 +69,8 @@ module Units
 
     handles 'binary_unit'
 
-    def binary_unit(converter, name, *args)
-      converter.send(:register_prefixed_unit, name, BINARY_PREFIXES, *args)
+    def binary_unit(converter, name, *args, &conversion)
+      converter.send(:register_prefixed_unit, name, BINARY_PREFIXES, *args, &conversion)
     end
 
   end
@@ -92,7 +92,7 @@ module Units
       'yotta' => {:abbrev => 'Y',  :multiplier => 1e24},
       'zetta' => {:abbrev => 'Z',  :multiplier => 1e21},
       'exa'   => {:abbrev => 'E',  :multiplier => 1e18},
-      'peta'  => {:abbrev => 'P',  :multiplier => 1e14},
+      'peta'  => {:abbrev => 'P',  :multiplier => 1e15},
       'tera'  => {:abbrev => 'T',  :multiplier => 1e12},
       'giga'  => {:abbrev => 'G',  :multiplier => 1e9},
       'mega'  => {:abbrev => 'M',  :multiplier => 1e6},
@@ -101,8 +101,8 @@ module Units
 
     handles 'binary_iec_unit'
 
-    def binary_iec_unit(converter, name, *args)
-      converter.send(:register_prefixed_unit, name, BINARY_IEC_PREFIXES, *args)
+    def binary_iec_unit(converter, name, *args, &conversion)
+      converter.send(:register_prefixed_unit, name, BINARY_IEC_PREFIXES, *args, &conversion)
     end
 
   end
